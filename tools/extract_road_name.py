@@ -6,52 +6,34 @@
 from __future__ import print_function
 
 import argparse
+import re
 import sys
 
 
-def _has_road_suffix(token):
-    return token == "路" or token.startswith("路")
+# 渚 路 / 竹 路 | 渚路 / 竹路 (compound) | single token with 渚路/竹路
+ROAD_PATTERN = re.compile(
+    r"(?:(?P<prev>\S+)\s+(?P<sep>渚|竹)\s+(?P<road>路\S*))"
+    r"|(?:(?P<compound>\S+[渚竹])\s+(?P<road2>路\S*))"
+    r"|(?:(?P<prev2>\S+)\s+(?P<combined>\S*(?:渚路|竹路)\S*))"
+    r"|(?:(?P<only>\S*(?:渚路|竹路)\S*))"
+)
 
 
 def extract_road_from_line(line):
     """Extract road name from one tokenized line, or return None."""
-    tokens = line.strip().split()
-    if not tokens:
+    match = ROAD_PATTERN.search(line.strip())
+    if not match:
         return None
 
-    for i, token in enumerate(tokens):
-        if i + 1 >= len(tokens):
-            continue
-        next_token = tokens[i + 1]
-        if not _has_road_suffix(next_token):
-            continue
-
-        # "渚 路" / "竹 路": standalone 渚 or 竹 followed by 路*
-        if token == "渚" or token == "竹":
-            if i == 0:
-                continue
-            start_idx = i - 1
-            end_idx = i + 1
-            return " ".join(tokens[start_idx:end_idx + 1])
-
-        # "渚路" / "竹路": compound token ending with 渚/竹 followed by 路*
-        if token.endswith("渚") and token != "渚":
-            start_idx = i
-            end_idx = i + 1
-            return " ".join(tokens[start_idx:end_idx + 1])
-
-        if token.endswith("竹") and token != "竹":
-            start_idx = i
-            end_idx = i + 1
-            return " ".join(tokens[start_idx:end_idx + 1])
-
-        # Single token containing 渚路 or 竹路
-        if "渚路" in token or "竹路" in token:
-            if i == 0:
-                return token
-            return " ".join([tokens[i - 1], token])
-
-    return None
+    if match.group("prev") is not None:
+        return "{} {} {}".format(
+            match.group("prev"), match.group("sep"), match.group("road")
+        )
+    if match.group("compound") is not None:
+        return "{} {}".format(match.group("compound"), match.group("road2"))
+    if match.group("prev2") is not None:
+        return "{} {}".format(match.group("prev2"), match.group("combined"))
+    return match.group("only")
 
 
 def process_file(input_path, output_path):
