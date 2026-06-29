@@ -55,18 +55,13 @@ def extract_road_from_line(line):
 
 
 def process_file(input_path, output_path):
-    with open(input_path, "r", encoding="utf-8") as fin:
-        lines = fin.readlines()
-
-    results = []
-    for line in lines:
-        road = extract_road_from_line(line)
-        if road is not None:
-            results.append(road)
-
-    with open(output_path, "w", encoding="utf-8") as fout:
-        for road in results:
-            fout.write(road + "\n")
+    with open(input_path, "r", encoding="utf-8") as fin, open(
+        output_path, "w", encoding="utf-8"
+    ) as fout:
+        for line in fin:
+            road = extract_road_from_line(line)
+            if road is not None:
+                fout.write(road + "\n")
 
 
 def main(argv=None):
